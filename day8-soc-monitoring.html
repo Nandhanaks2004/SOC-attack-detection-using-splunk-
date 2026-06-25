@@ -1,0 +1,1490 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Day 8 — SOC Monitoring, Detection Engineering & Analyst Capstone</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#0a0a0f;--surface:#12121a;--card:rgba(18,18,30,0.85);--glass:rgba(255,255,255,0.03);--glass-border:rgba(255,255,255,0.06);--purple:#7c3aed;--purple-glow:rgba(124,58,237,0.25);--blue:#3b82f6;--blue-glow:rgba(59,130,246,0.2);--cyan:#06b6d4;--green:#10b981;--amber:#f59e0b;--red:#ef4444;--text:#e2e8f0;--text-dim:#8892a4;--text-muted:#5a6478;--radius:12px;--radius-sm:8px}
+html{scroll-behavior:smooth}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;line-height:1.6;overflow-x:hidden}
+::selection{background:var(--purple);color:#fff}
+::-webkit-scrollbar{width:6px}
+::-webkit-scrollbar-track{background:var(--surface)}
+::-webkit-scrollbar-thumb{background:var(--purple);border-radius:3px}
+.container{max-width:1280px;margin:0 auto;padding:0 24px}
+/* Header */
+.header{background:linear-gradient(135deg,#0a0a0f 0%,#1a0a2e 50%,#0a0a0f 100%);border-bottom:1px solid var(--glass-border);padding:48px 0 40px;position:relative;overflow:hidden}
+.header::before{content:'';position:absolute;top:-50%;left:-50%;width:200%;height:200%;background:radial-gradient(ellipse at 30% 50%,var(--purple-glow) 0%,transparent 60%),radial-gradient(ellipse at 70% 50%,var(--blue-glow) 0%,transparent 60%);pointer-events:none;animation:headerPulse 8s ease-in-out infinite}
+@keyframes headerPulse{0%,100%{opacity:.5}50%{opacity:1}}
+.header-content{position:relative;z-index:1;text-align:center}
+.header-badge{display:inline-block;background:var(--glass);border:1px solid var(--glass-border);border-radius:100px;padding:6px 20px;font-size:12px;text-transform:uppercase;letter-spacing:2px;color:var(--purple);margin-bottom:20px}
+.header h1{font-size:clamp(28px,5vw,56px);font-weight:800;background:linear-gradient(135deg,var(--text) 0%,var(--purple) 50%,var(--blue) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;line-height:1.2;margin-bottom:16px}
+.header p{font-size:clamp(16px,2vw,22px);color:var(--text-dim);max-width:720px;margin:0 auto 24px}
+.header-stats{display:flex;gap:40px;justify-content:center;flex-wrap:wrap;margin-top:32px}
+.header-stat{text-align:center}
+.header-stat-value{font-size:32px;font-weight:700;color:var(--purple)}
+.header-stat-label{font-size:13px;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px}
+/* Nav */
+.nav{background:var(--surface);border-bottom:1px solid var(--glass-border);position:sticky;top:0;z-index:100;overflow-x:auto}
+.nav-inner{display:flex;gap:0;padding:0 24px;min-width:max-content}
+.nav-link{padding:14px 20px;font-size:13px;color:var(--text-dim);text-decoration:none;white-space:nowrap;border-bottom:2px solid transparent;transition:all .2s;cursor:pointer;font-weight:500}
+.nav-link:hover{color:var(--text);background:var(--glass)}
+.nav-link.active{color:var(--purple);border-bottom-color:var(--purple)}
+/* Sections */
+.section{display:none;padding:48px 0}
+.section.active{display:block;animation:fadeIn .4s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+.section-header{margin-bottom:40px}
+.section-header .phase{font-size:11px;text-transform:uppercase;letter-spacing:2px;color:var(--purple);margin-bottom:8px}
+.section-header h2{font-size:clamp(22px,3vw,36px);font-weight:700;color:var(--text);margin-bottom:8px}
+.section-header p{color:var(--text-dim);font-size:16px;max-width:680px}
+/* Cards */
+.card{background:var(--card);border:1px solid var(--glass-border);border-radius:var(--radius);padding:24px;margin-bottom:20px;backdrop-filter:blur(12px);transition:all .3s}
+.card:hover{border-color:rgba(124,58,237,0.2);box-shadow:0 0 30px rgba(124,58,237,0.05)}
+.card-title{font-size:18px;font-weight:600;margin-bottom:12px;color:var(--text)}
+.card-subtitle{font-size:13px;color:var(--text-muted);margin-bottom:16px}
+.card-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px;margin-bottom:32px}
+/* Glass special */
+.glass-card{background:var(--glass);border:1px solid var(--glass-border);border-radius:var(--radius);padding:24px;backdrop-filter:blur(16px)}
+.glass-card h4{color:var(--purple);font-size:14px;text-transform:uppercase;letter-spacing:1px;margin-bottom:8px}
+/* Tags / Badges */
+.tag{display:inline-block;padding:3px 12px;border-radius:100px;font-size:11px;font-weight:600;letter-spacing:.5px;margin-right:6px;margin-bottom:4px}
+.tag-purple{background:rgba(124,58,237,0.15);color:var(--purple);border:1px solid rgba(124,58,237,0.2)}
+.tag-blue{background:rgba(59,130,246,0.15);color:var(--blue);border:1px solid rgba(59,130,246,0.2)}
+.tag-green{background:rgba(16,185,129,0.15);color:var(--green);border:1px solid rgba(16,185,129,0.2)}
+.tag-amber{background:rgba(245,158,11,0.15);color:var(--amber);border:1px solid rgba(245,158,11,0.2)}
+.tag-red{background:rgba(239,68,68,0.15);color:var(--red);border:1px solid rgba(239,68,68,0.2)}
+/* Query Box */
+.query-box{background:#0d0d1a;border:1px solid rgba(124,58,237,0.2);border-radius:var(--radius-sm);padding:16px;font-family:'Cascadia Code','JetBrains Mono','Fira Code',monospace;font-size:13px;color:var(--cyan);margin:12px 0;position:relative;overflow-x:auto}
+.query-box::before{content:'SEARCH';position:absolute;top:8px;right:12px;font-size:9px;letter-spacing:2px;color:var(--text-muted);font-family:-apple-system,sans-serif}
+.query-box .comment{color:var(--text-muted)}
+.query-box .keyword{color:var(--purple)}
+.query-box .string{color:var(--green)}
+.query-box .field{color:var(--blue)}
+/* Buttons */
+.btn{display:inline-flex;align-items:center;gap:8px;padding:10px 24px;border-radius:var(--radius-sm);font-size:14px;font-weight:600;border:none;cursor:pointer;transition:all .2s;text-decoration:none}
+.btn-primary{background:var(--purple);color:#fff}
+.btn-primary:hover{background:#6d28d9;box-shadow:0 0 20px var(--purple-glow)}
+.btn-secondary{background:var(--glass);color:var(--text);border:1px solid var(--glass-border)}
+.btn-secondary:hover{background:rgba(255,255,255,0.05)}
+.btn-sm{padding:6px 16px;font-size:12px}
+/* Attack Simulation */
+.simulation{background:#0d0d1a;border:1px solid var(--glass-border);border-radius:var(--radius);padding:24px;margin:20px 0;overflow:hidden}
+.sim-title{font-size:14px;color:var(--purple);text-transform:uppercase;letter-spacing:1px;margin-bottom:16px;font-weight:600}
+.sim-flow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;padding:16px 0}
+.sim-node{background:var(--glass);border:1px solid var(--glass-border);border-radius:var(--radius-sm);padding:10px 18px;font-size:13px;color:var(--text);text-align:center;min-width:80px;transition:all .3s}
+.sim-node.highlight{background:rgba(239,68,68,0.1);border-color:var(--red)}
+.sim-node.success{background:rgba(16,185,129,0.1);border-color:var(--green)}
+.sim-node.info{background:rgba(59,130,246,0.1);border-color:var(--blue)}
+.sim-node.warn{background:rgba(245,158,11,0.1);border-color:var(--amber)}
+.sim-arrow{color:var(--text-muted);font-size:18px;font-weight:300}
+.sim-arrow.pulse{animation:arrowPulse 1.5s ease-in-out infinite}
+@keyframes arrowPulse{0%,100%{opacity:.3}50%{opacity:1}}
+/* Dashboard Widgets */
+.dashboard{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;margin:24px 0}
+.widget{background:var(--card);border:1px solid var(--glass-border);border-radius:var(--radius);padding:20px;position:relative;overflow:hidden}
+.widget:hover{border-color:rgba(124,58,237,0.15)}
+.widget-label{font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--text-muted);margin-bottom:4px}
+.widget-value{font-size:28px;font-weight:700;margin-bottom:4px}
+.widget-value.purple{color:var(--purple)}
+.widget-value.blue{color:var(--blue)}
+.widget-value.green{color:var(--green)}
+.widget-value.amber{color:var(--amber)}
+.widget-value.red{color:var(--red)}
+.widget-sub{font-size:12px;color:var(--text-muted)}
+.widget-bar{height:4px;border-radius:2px;margin-top:12px;background:var(--glass);overflow:hidden}
+.widget-bar-fill{height:100%;border-radius:2px;transition:width 1.5s ease}
+.widget-bar-fill.purple{background:var(--purple)}
+.widget-bar-fill.blue{background:var(--blue)}
+.widget-bar-fill.red{background:var(--red)}
+.widget-bar-fill.green{background:var(--green)}
+.widget-bar-fill.amber{background:var(--amber)}
+/* Investigation Workflow */
+.workflow{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:center;padding:20px;margin:16px 0}
+.workflow-step{background:var(--glass);border:1px solid var(--glass-border);border-radius:var(--radius-sm);padding:10px 16px;font-size:12px;color:var(--text-dim);text-align:center;transition:all .3s;min-width:60px;font-weight:500}
+.workflow-step.active{background:rgba(124,58,237,0.12);border-color:var(--purple);color:var(--purple)}
+.workflow-step.done{background:rgba(16,185,129,0.1);border-color:var(--green);color:var(--green)}
+.workflow-arrow{color:var(--text-muted);font-size:14px}
+/* Quizzes */
+.quiz-card{background:var(--card);border:1px solid var(--glass-border);border-radius:var(--radius);padding:24px;margin:20px 0}
+.quiz-question{font-size:16px;font-weight:600;margin-bottom:16px}
+.quiz-options{display:flex;flex-direction:column;gap:10px}
+.quiz-option{background:var(--glass);border:1px solid var(--glass-border);border-radius:var(--radius-sm);padding:12px 16px;cursor:pointer;transition:all .2s;font-size:14px}
+.quiz-option:hover{border-color:var(--purple);background:rgba(124,58,237,0.05)}
+.quiz-option.selected{border-color:var(--purple);background:rgba(124,58,237,0.1)}
+.quiz-option.correct{border-color:var(--green);background:rgba(16,185,129,0.1)}
+.quiz-option.wrong{border-color:var(--red);background:rgba(239,68,68,0.1)}
+.quiz-feedback{margin-top:12px;padding:12px;border-radius:var(--radius-sm);font-size:14px;display:none}
+.quiz-feedback.show{display:block}
+.quiz-feedback.correct{background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.2);color:var(--green)}
+.quiz-feedback.wrong{background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.2);color:var(--red)}
+/* Knowledge Cards */
+.knowledge-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin:20px 0}
+.knowledge-card{background:var(--glass);border:1px solid var(--glass-border);border-radius:var(--radius-sm);padding:20px}
+.knowledge-card h5{font-size:13px;color:var(--purple);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px}
+.knowledge-card p{font-size:14px;color:var(--text-dim);line-height:1.5}
+.knowledge-card .icon{font-size:24px;margin-bottom:8px;display:block}
+/* Timeline */
+.timeline{position:relative;padding-left:28px;margin:20px 0}
+.timeline::before{content:'';position:absolute;left:8px;top:0;bottom:0;width:2px;background:var(--glass-border)}
+.timeline-item{position:relative;margin-bottom:20px;padding-left:16px}
+.timeline-item::before{content:'';position:absolute;left:-22px;top:6px;width:10px;height:10px;border-radius:50%;background:var(--purple);border:2px solid var(--bg)}
+.timeline-item.green::before{background:var(--green)}
+.timeline-item.red::before{background:var(--red)}
+.timeline-item.blue::before{background:var(--blue)}
+.timeline-item.amber::before{background:var(--amber)}
+.timeline-time{font-size:12px;color:var(--text-muted);margin-bottom:2px}
+.timeline-title{font-size:15px;font-weight:600;color:var(--text)}
+.timeline-desc{font-size:13px;color:var(--text-dim)}
+/* Capstone */
+.capstone-alert{background:var(--card);border:1px solid var(--glass-border);border-radius:var(--radius);padding:20px;margin:12px 0;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;transition:all .3s;cursor:pointer}
+.capstone-alert:hover{border-color:rgba(124,58,237,0.2)}
+.capstone-alert.investigated{opacity:.6;border-color:var(--green)}
+.capstone-alert.investigated .alert-status{color:var(--green)}
+.alert-info{flex:1;min-width:200px}
+.alert-title{font-size:15px;font-weight:600}
+.alert-detail{font-size:12px;color:var(--text-muted);margin-top:2px}
+.alert-severity{padding:4px 12px;border-radius:100px;font-size:11px;font-weight:600}
+.alert-severity.critical{background:rgba(239,68,68,0.15);color:var(--red);border:1px solid rgba(239,68,68,0.2)}
+.alert-severity.high{background:rgba(245,158,11,0.15);color:var(--amber);border:1px solid rgba(245,158,11,0.2)}
+.alert-severity.medium{background:rgba(59,130,246,0.15);color:var(--blue);border:1px solid rgba(59,130,246,0.2)}
+.alert-severity.low{background:rgba(16,185,129,0.15);color:var(--green);border:1px solid rgba(16,185,129,0.2)}
+.alert-status{font-size:12px;color:var(--text-muted)}
+/* Expandable */
+.expandable{cursor:pointer;user-select:none}
+.expandable-content{max-height:0;overflow:hidden;transition:max-height .4s ease;padding:0 16px}
+.expandable-content.open{max-height:2000px;padding:16px}
+.expandable-header{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;background:var(--glass);border:1px solid var(--glass-border);border-radius:var(--radius-sm)}
+.expandable-header .chevron{transition:transform .3s}
+.expandable-header .chevron.open{transform:rotate(180deg)}
+/* Field Table */
+.field-table{width:100%;border-collapse:collapse;margin:12px 0;font-size:14px}
+.field-table th{padding:10px 12px;text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--text-muted);border-bottom:1px solid var(--glass-border)}
+.field-table td{padding:10px 12px;border-bottom:1px solid var(--glass-border);color:var(--text-dim)}
+.field-table tr:hover td{background:var(--glass)}
+.field-table .field-name{color:var(--cyan);font-family:monospace}
+/* Analyst Thinking */
+.thinking-box{background:linear-gradient(135deg, rgba(124,58,237,0.05), rgba(59,130,246,0.05));border:1px solid rgba(124,58,237,0.15);border-radius:var(--radius);padding:20px;margin:16px 0;position:relative}
+.thinking-box::before{content:'ANALYST NOTE';position:absolute;top:10px;right:14px;font-size:9px;letter-spacing:2px;color:var(--text-muted)}
+.thinking-box h5{color:var(--purple);font-size:14px;margin-bottom:8px}
+.thinking-box p{color:var(--text-dim);font-size:14px}
+/* Lab Steps */
+.lab-step{background:var(--glass);border:1px solid var(--glass-border);border-radius:var(--radius-sm);padding:16px;margin:10px 0}
+.lab-step .step-num{display:inline-block;width:28px;height:28px;line-height:28px;text-align:center;background:var(--purple);color:#fff;border-radius:50%;font-size:12px;font-weight:700;margin-right:12px}
+.lab-step .step-title{font-weight:600;font-size:15px;display:inline}
+.lab-step .step-desc{margin-top:8px;font-size:14px;color:var(--text-dim);padding-left:40px}
+/* Chart simulation */
+.chart-container{background:#0d0d1a;border:1px solid var(--glass-border);border-radius:var(--radius-sm);padding:20px;margin:16px 0;height:200px;position:relative;overflow:hidden}
+.chart-line{position:absolute;bottom:30px;left:40px;right:40px;height:120px}
+.chart-bar{position:absolute;bottom:0;width:8px;border-radius:2px 2px 0 0;transition:height 1s ease}
+.chart-bar.normal{background:var(--blue)}
+.chart-bar.anomaly{background:var(--red)}
+.chart-label{position:absolute;bottom:8px;font-size:10px;color:var(--text-muted);transform:translateX(-50%)}
+.chart-y-label{position:absolute;left:4px;font-size:10px;color:var(--text-muted)}
+.legend{display:flex;gap:20px;margin-top:12px;font-size:12px;color:var(--text-dim)}
+.legend-item{display:flex;align-items:center;gap:6px}
+.legend-dot{width:10px;height:10px;border-radius:50%}
+/* Misc */
+.divider{height:1px;background:var(--glass-border);margin:32px 0}
+.highlight-text{color:var(--purple);font-weight:600}
+.highlight-cyan{color:var(--cyan)}
+.highlight-green{color:var(--green)}
+.highlight-amber{color:var(--amber)}
+.highlight-red{color:var(--red)}
+.field-badge{display:inline-block;background:rgba(6,182,212,0.1);border:1px solid rgba(6,182,212,0.2);color:var(--cyan);padding:2px 10px;border-radius:4px;font-family:monospace;font-size:12px}
+.mt-8{margin-top:8px}
+.mt-16{margin-top:16px}
+.mt-24{margin-top:24px}
+.mb-16{margin-bottom:16px}
+.mb-24{margin-bottom:24px}
+.flex{display:flex}
+.flex-wrap{flex-wrap:wrap}
+.gap-8{gap:8px}
+.gap-16{gap:16px}
+.items-center{align-items:center}
+.justify-center{justify-content:center}
+.text-center{text-align:center}
+.text-dim{color:var(--text-dim)}
+.text-muted{color:var(--text-muted)}
+.text-purple{color:var(--purple)}
+.text-blue{color:var(--blue)}
+.font-mono{font-family:'Cascadia Code','JetBrains Mono','Fira Code',monospace}
+/* Footer */
+.footer{background:var(--surface);border-top:1px solid var(--glass-border);padding:40px 0;text-align:center}
+.footer h3{font-size:20px;margin-bottom:8px}
+.footer .skills{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:20px 0}
+.footer .skill-tag{background:rgba(124,58,237,0.1);border:1px solid rgba(124,58,237,0.2);color:var(--purple);padding:6px 16px;border-radius:100px;font-size:13px}
+.footer .skill-tag::before{content:'✓ '}
+/* Journey visualization */
+.journey{display:flex;flex-direction:column;align-items:center;gap:4px;padding:24px 0}
+.journey-step{background:var(--glass);border:1px solid var(--glass-border);border-radius:var(--radius-sm);padding:8px 24px;font-size:14px;color:var(--text-dim);text-align:center;transition:all .3s;width:200px}
+.journey-step.highlight{background:rgba(124,58,237,0.1);border-color:var(--purple);color:var(--purple)}
+.journey-arrow{color:var(--text-muted);font-size:12px}
+/* Responsive */
+@media(max-width:768px){
+.header{padding:32px 0 24px}
+.header-stats{gap:20px}
+.nav-inner{padding:0 12px}
+.nav-link{padding:10px 14px;font-size:12px}
+.card-grid{grid-template-columns:1fr}
+.dashboard{grid-template-columns:1fr}
+.section{padding:32px 0}
+.container{padding:0 16px}
+.sim-flow{gap:4px}
+.sim-node{padding:6px 12px;font-size:11px;min-width:60px}
+.workflow-step{padding:6px 10px;font-size:11px}
+.journey-step{width:160px;font-size:13px}
+}
+@media(max-width:480px){
+.header h1{font-size:24px}
+.nav-link{padding:8px 10px;font-size:11px}
+.widget-value{font-size:22px}
+.query-box{font-size:11px;padding:12px}
+}
+/* Confirm dialog */
+.confirm-overlay{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.7);z-index:1000;justify-content:center;align-items:center;backdrop-filter:blur(4px)}
+.confirm-overlay.show{display:flex}
+.confirm-box{background:var(--card);border:1px solid var(--glass-border);border-radius:var(--radius);padding:32px;max-width:500px;width:90%;text-align:center}
+.confirm-box h3{font-size:20px;margin-bottom:12px}
+.confirm-box p{color:var(--text-dim);margin-bottom:20px;font-size:14px}
+.confirm-box .btn{margin:0 6px}
+/* Tabs within sections */
+.sub-tabs{display:flex;gap:4px;margin-bottom:24px;flex-wrap:wrap}
+.sub-tab{padding:8px 18px;font-size:13px;color:var(--text-dim);background:var(--glass);border:1px solid var(--glass-border);border-radius:100px;cursor:pointer;transition:all .2s}
+.sub-tab:hover{border-color:rgba(124,58,237,0.3)}
+.sub-tab.active{background:rgba(124,58,237,0.12);border-color:var(--purple);color:var(--purple)}
+.sub-content{display:none}
+.sub-content.active{display:block;animation:fadeIn .3s ease}
+/* Anomaly indicator */
+.anomaly-dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;animation:blink 1s ease-in-out infinite}
+.anomaly-dot.red{background:var(--red)}
+.anomaly-dot.green{background:var(--green)}
+.anomaly-dot.amber{background:var(--amber)}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="container header-content">
+    <div class="header-badge">SOC Academy • Day 8</div>
+    <h1>SOC Monitoring, Detection Engineering &amp; Analyst Capstone</h1>
+    <p>From Raw Logs to Real Investigations: Thinking Like a SOC Analyst</p>
+    <div class="header-stats">
+      <div class="header-stat"><div class="header-stat-value">9</div><div class="header-stat-label">Phases</div></div>
+      <div class="header-stat"><div class="header-stat-value">14</div><div class="header-stat-label">Labs</div></div>
+      <div class="header-stat"><div class="header-stat-value">5</div><div class="header-stat-label">Attack Types</div></div>
+      <div class="header-stat"><div class="header-stat-value">1</div><div class="header-stat-label">Capstone</div></div>
+    </div>
+  </div>
+</header>
+
+<nav class="nav">
+  <div class="nav-inner container" id="mainNav">
+    <a class="nav-link active" data-section="phase1">Phase 1: Orientation</a>
+    <a class="nav-link" data-section="phase2">Phase 2: Traffic &amp; Baseline</a>
+    <a class="nav-link" data-section="phase3">Phase 3: Brute Force</a>
+    <a class="nav-link" data-section="phase4">Phase 4: XSS</a>
+    <a class="nav-link" data-section="phase5">Phase 5: LFI</a>
+    <a class="nav-link" data-section="phase6">Phase 6: SQLi</a>
+    <a class="nav-link" data-section="phase7">Phase 7: CSRF</a>
+    <a class="nav-link" data-section="phase8">Phase 8: Baselining</a>
+    <a class="nav-link" data-section="phase9">Phase 9: Capstone</a>
+  </div>
+</nav>
+
+<main class="container">
+  <!-- PHASE 1 -->
+  <section class="section active" id="phase1">
+    <div class="section-header">
+      <div class="phase">Phase 1</div>
+      <h2>SOC Analyst Environment Orientation</h2>
+      <p>Understand what you are monitoring, where logs come from, and what systems exist in the SOC.</p>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Opening Scenario</div>
+      <p class="text-dim">A company has 500 employees, 200 systems, 10 servers, and 50 applications. Suddenly, an employee reports: <em>"My account got hacked."</em></p>
+      <div class="thinking-box mt-16">
+        <h5>How do we investigate?</h5>
+        <p>Most people check the PC, reset passwords. <strong class="highlight-text">Wrong.</strong> SOC analysts investigate <strong class="highlight-cyan">evidence</strong> — and evidence comes from <strong class="highlight-green">logs</strong>.</p>
+      </div>
+      <div class="flex gap-8 mt-16 flex-wrap">
+        <span class="tag tag-purple">Evidence-Based</span>
+        <span class="tag tag-blue">Log Analysis</span>
+        <span class="tag tag-green">SOC Mindset</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">What is Splunk?</div>
+      <p class="text-dim mb-16">Splunk is <strong>not</strong> a firewall, antivirus, EDR, or hacker tool. It is a <strong class="highlight-text">SIEM</strong> — Security Information and Event Management.</p>
+      <div class="knowledge-grid">
+        <div class="knowledge-card"><span class="icon">📥</span><h5>Collect Logs</h5><p>Ingests data from every system in the network</p></div>
+        <div class="knowledge-card"><span class="icon">💾</span><h5>Store Logs</h5><p>Maintains historical log data for analysis</p></div>
+        <div class="knowledge-card"><span class="icon">🔍</span><h5>Search Logs</h5><p>Enables fast, powerful searching through billions of events</p></div>
+        <div class="knowledge-card"><span class="icon">📊</span><h5>Analyze Logs</h5><p>Correlates events to identify threats</p></div>
+        <div class="knowledge-card"><span class="icon">🔔</span><h5>Create Alerts</h5><p>Automatically notifies when suspicious activity occurs</p></div>
+        <div class="knowledge-card"><span class="icon">📈</span><h5>Build Dashboards</h5><p>Visualizes security posture in real time</p></div>
+      </div>
+      <div class="simulation" style="margin-top:16px">
+        <div class="sim-title">Data Flow</div>
+        <div class="sim-flow">
+          <div class="sim-node info">Windows</div><span class="sim-arrow">→</span>
+          <div class="sim-node info">Linux</div><span class="sim-arrow">→</span>
+          <div class="sim-node info">Firewall</div><span class="sim-arrow">→</span>
+          <div class="sim-node success">Splunk</div><span class="sim-arrow">→</span>
+          <div class="sim-node info">Web Server</div><span class="sim-arrow">→</span>
+          <div class="sim-node info">Database</div>
+        </div>
+        <p class="text-center text-dim mt-8" style="font-size:13px">Everything eventually arrives here.</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">First Look at Splunk</div>
+      <p class="text-dim mb-16">Every row in Splunk is an <strong class="highlight-cyan">event</strong> — one recorded action. Examples: user login, file access, web request, SSH connection, service start.</p>
+      <div class="query-box">index=*</div>
+      <div class="knowledge-grid mt-16">
+        <div class="knowledge-card"><h5>Host</h5><p>The system generating logs (e.g. ovwa, blog, ovapi, ecom)</p></div>
+        <div class="knowledge-card"><h5>Source</h5><p>The actual file (e.g. /var/log/apache2/access.log)</p></div>
+        <div class="knowledge-card"><h5>Sourcetype</h5><p>Category of data (e.g. access_combined, syslog)</p></div>
+      </div>
+      <div class="simulation mt-16">
+        <div class="sim-title">Data Hierarchy</div>
+        <div class="sim-flow" style="flex-direction:column;gap:6px">
+          <div class="sim-node info" style="min-width:200px">Host: ovwa</div><span class="sim-arrow">↓</span>
+          <div class="sim-node info" style="min-width:200px">Source: /var/log/apache2/access.log</div><span class="sim-arrow">↓</span>
+          <div class="sim-node info" style="min-width:200px">Sourcetype: access_combined</div><span class="sim-arrow">↓</span>
+          <div class="sim-node success" style="min-width:200px">Event: GET /index.php/login</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Understanding Events</div>
+      <p class="text-dim mb-16">Every event tells a story. Let's break one down:</p>
+      <div class="query-box">10.8.0.250 — GET /index.php/login — Mozilla Hydra</div>
+      <table class="field-table mt-16">
+        <tr><th>Field</th><th>Value</th><th>Meaning</th><th>Analyst Question</th></tr>
+        <tr><td class="field-name">clientip</td><td>10.8.0.250</td><td>Source IP Address</td><td>Who initiated the activity?</td></tr>
+        <tr><td class="field-name">method</td><td>GET</td><td>HTTP Action</td><td>What action was performed?</td></tr>
+        <tr><td class="field-name">uri</td><td>/index.php/login</td><td>Target Page</td><td>Which resource was accessed?</td></tr>
+        <tr><td class="field-name">useragent</td><td>Mozilla Hydra</td><td>Client Tool</td><td>What tool was used?</td></tr>
+        <tr><td class="field-name">status</td><td>301</td><td>Server Response</td><td>How did the server respond?</td></tr>
+      </table>
+    </div>
+
+    <div class="card">
+      <div class="card-title">SOC Analyst Thinking</div>
+      <p class="text-dim mb-16">One login? <span class="highlight-green">Normal.</span> 1000 logins? <span class="highlight-red">Suspicious.</span> The lesson: <strong>SOC analysts never investigate one log — they investigate patterns.</strong></p>
+      <div class="sim-flow mt-16">
+        <div class="sim-node info">Logs</div><span class="sim-arrow">↓</span>
+        <div class="sim-node info">Traffic</div><span class="sim-arrow">↓</span>
+        <div class="sim-node info">Patterns</div><span class="sim-arrow">↓</span>
+        <div class="sim-node info">Baseline</div><span class="sim-arrow">↓</span>
+        <div class="sim-node warn">Abnormal Behavior</div><span class="sim-arrow">↓</span>
+        <div class="sim-node highlight">Investigation</div>
+      </div>
+    </div>
+
+    <!-- Quiz -->
+    <div class="quiz-card" data-quiz="p1">
+      <div class="quiz-question">A SOC analyst sees a single event from IP 10.8.0.250 accessing /login. What should they conclude?</div>
+      <div class="quiz-options">
+        <div class="quiz-option" data-correct="false">Immediately block the IP — it's an attack</div>
+        <div class="quiz-option" data-correct="true">Not enough evidence; investigate patterns first</div>
+        <div class="quiz-option" data-correct="false">Escalate to incident response immediately</div>
+      </div>
+      <div class="quiz-feedback"></div>
+    </div>
+
+    <div class="quiz-card" data-quiz="p1b">
+      <div class="quiz-question">What is the primary role of Splunk in a SOC?</div>
+      <div class="quiz-options">
+        <div class="quiz-option" data-correct="false">Firewall and network security</div>
+        <div class="quiz-option" data-correct="true">Collect, store, search, and analyze logs for security monitoring</div>
+        <div class="quiz-option" data-correct="false">Antivirus and malware protection</div>
+      </div>
+      <div class="quiz-feedback"></div>
+    </div>
+  </section>
+
+  <!-- PHASE 2 -->
+  <section class="section" id="phase2">
+    <div class="section-header">
+      <div class="phase">Phase 2</div>
+      <h2>Understanding Traffic &amp; Baseline Analysis</h2>
+      <p>Before detecting attacks, you must understand what normal behavior looks like. SOC analysis is pattern recognition.</p>
+    </div>
+
+    <div class="card">
+      <div class="card-title">The Baseline Concept</div>
+      <p class="text-dim mb-16">A doctor knows something is wrong by comparing against normal body temperature (98.6°F). Same in cybersecurity: <strong class="highlight-text">normal traffic = baseline</strong>.</p>
+      <div class="chart-container" id="baselineChart">
+        <div class="chart-line" id="baselineBars"></div>
+        <div class="legend">
+          <div class="legend-item"><div class="legend-dot" style="background:var(--blue)"></div> Normal Traffic</div>
+          <div class="legend-item"><div class="legend-dot" style="background:var(--red)"></div> Anomaly Spike</div>
+        </div>
+      </div>
+      <div class="thinking-box mt-16">
+        <h5>Key Insight</h5>
+        <p>Without a baseline, 1000 requests means nothing. With a baseline of 100 req/min, 1000 becomes a <strong class="highlight-red">10x anomaly</strong>.</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Discovering Data Sources</div>
+      <p class="text-dim mb-16">Identify all systems being monitored:</p>
+      <div class="query-box">index=* | stats count by host</div>
+      <div class="knowledge-grid mt-16">
+        <div class="knowledge-card"><h5>ovwa</h5><p>Vulnerable Web Application</p></div>
+        <div class="knowledge-card"><h5>blog</h5><p>Blog Platform</p></div>
+        <div class="knowledge-card"><h5>ovapi</h5><p>API Server</p></div>
+        <div class="knowledge-card"><h5>ecom</h5><p>E-commerce Application</p></div>
+        <div class="knowledge-card"><h5>192.168.56.1</h5><p>Internal Network Host</p></div>
+      </div>
+      <p class="text-dim mt-16">These are your <strong>assets</strong>. Think of them as rooms in a company building.</p>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Web Traffic Analysis</div>
+      <p class="text-dim mb-16">Understanding what normal users look like:</p>
+      <div class="query-box">index=* sourcetype=access_combined | stats count by useragent</div>
+      <table class="field-table mt-16">
+        <tr><th>User Agent</th><th>Classification</th><th>Analyst Note</th></tr>
+        <tr><td>Chrome / Firefox</td><td><span class="tag tag-green">Normal</span></td><td>Real human browsing</td></tr>
+        <tr><td>Hydra</td><td><span class="tag tag-red">Suspicious</span></td><td>Brute force tool</td></tr>
+        <tr><td>curl / Python</td><td><span class="tag tag-amber">Automated</span></td><td>May be legitimate or scanning</td></tr>
+      </table>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Normal vs Abnormal Exercise</div>
+      <div class="knowledge-grid">
+        <div class="knowledge-card"><span class="icon">✅</span><h5>Normal</h5><p>Chrome — GET / — 10 requests</p></div>
+        <div class="knowledge-card" style="border-color:rgba(239,68,68,0.2)"><span class="icon">❌</span><h5 style="color:var(--red)">Suspicious</h5><p>Hydra — 500 login attempts</p></div>
+        <div class="knowledge-card" style="border-color:rgba(245,158,11,0.2)"><span class="icon">⚠️</span><h5 style="color:var(--amber)">Investigate</h5><p>curl accessing /admin</p></div>
+      </div>
+    </div>
+
+    <!-- Quiz -->
+    <div class="quiz-card" data-quiz="p2">
+      <div class="quiz-question">An IP is generating the highest volume of traffic. Does this mean it is an attacker?</div>
+      <div class="quiz-options">
+        <div class="quiz-option" data-correct="false">Yes — high traffic always means attack</div>
+        <div class="quiz-option" data-correct="true">No — context matters; it could be a legitimate service</div>
+        <div class="quiz-option" data-correct="false">Only if the traffic is at night</div>
+      </div>
+      <div class="quiz-feedback"></div>
+    </div>
+  </section>
+
+  <!-- PHASE 3 -->
+  <section class="section" id="phase3">
+    <div class="section-header">
+      <div class="phase">Phase 3</div>
+      <h2>Brute Force Detection &amp; Investigation</h2>
+      <p>Learn how SOC analysts detect, investigate, and respond to password spraying and credential stuffing attacks.</p>
+    </div>
+
+    <div class="card">
+      <div class="card-title">SOC Alert Simulation</div>
+      <div class="thinking-box">
+        <h5>⚠️ ALERT: Possible Brute Force Attack — Severity: Medium</h5>
+        <p class="mt-8">SOC Rule: <strong>Investigate first, respond second.</strong> Never block an IP immediately without evidence.</p>
+      </div>
+      <div class="simulation mt-16">
+        <div class="sim-title">Brute Force Attack Simulation</div>
+        <div class="sim-flow">
+          <div class="sim-node highlight">10.8.0.250</div><span class="sim-arrow pulse">↓</span>
+          <div class="sim-node warn">500 Login Requests</div><span class="sim-arrow pulse">↓</span>
+          <div class="sim-node info">Apache Access Logs</div><span class="sim-arrow pulse">↓</span>
+          <div class="sim-node success">Splunk</div><span class="sim-arrow pulse">↓</span>
+          <div class="sim-node highlight">Alert Triggered</div><span class="sim-arrow pulse">↓</span>
+          <div class="sim-node warn">SOC Investigation</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Hydra Attack Mechanics</div>
+      <div class="workflow">
+        <div class="workflow-step">admin:123456</div><span class="workflow-arrow">❌</span>
+        <div class="workflow-step">admin:password</div><span class="workflow-arrow">❌</span>
+        <div class="workflow-step">admin:admin123</div><span class="workflow-arrow">❌</span>
+        <div class="workflow-step" style="border-color:var(--green);color:var(--green)">admin:secret123</div><span class="workflow-arrow">✅</span>
+      </div>
+      <p class="text-dim mt-8">SOC analysts cannot see the Hydra screen. They investigate <strong class="highlight-text">evidence left in logs</strong>.</p>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Finding the Attacker</div>
+      <div class="query-box">index=* sourcetype=access_combined | stats count by clientip | sort -count</div>
+      <div class="knowledge-grid mt-16">
+        <div class="knowledge-card"><h5>Query Purpose</h5><p>Identify which IPs generate the most traffic</p></div>
+        <div class="knowledge-card"><h5>Expected Result</h5><p>10.8.0.250 appears at the top</p></div>
+        <div class="knowledge-card"><h5>Analyst Question</h5><p>Does high traffic alone confirm an attack?</p></div>
+        <div class="knowledge-card"><h5>SOC Answer</h5><p>No — need more evidence</p></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Investigate the IP</div>
+      <div class="query-box">index=* sourcetype=access_combined clientip=10.8.0.250</div>
+      <table class="field-table mt-16">
+        <tr><th>Field</th><th>Value</th><th>Evidence</th></tr>
+        <tr><td class="field-name">method</td><td>POST</td><td>Submitting credentials</td></tr>
+        <tr><td class="field-name">uri</td><td>/index.php/login</td><td>Login page targeted</td></tr>
+        <tr><td class="field-name">useragent</td><td>Mozilla Hydra</td><td>Brute force tool confirmed</td></tr>
+        <tr><td class="field-name">status</td><td>302 (Redirect)</td><td>Failed login redirect</td></tr>
+      </table>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Build the Attack Story</div>
+      <div class="timeline">
+        <div class="timeline-item red"><div class="timeline-time">T+0s</div><div class="timeline-title">Attacker IP 10.8.0.250</div><div class="timeline-desc">Source address identified</div></div>
+        <div class="timeline-item red"><div class="timeline-time">T+1s</div><div class="timeline-title">Opened Login Page</div><div class="timeline-desc">GET /index.php/login/</div></div>
+        <div class="timeline-item red"><div class="timeline-time">T+2s</div><div class="timeline-title">Submitted Credentials</div><div class="timeline-desc">POST with form data</div></div>
+        <div class="timeline-item red"><div class="timeline-time">T+0-300s</div><div class="timeline-title">Repeated Hundreds of Times</div><div class="timeline-desc">Automated Hydra requests</div></div>
+        <div class="timeline-item amber"><div class="timeline-time">T+Alert</div><div class="timeline-title">Possible Brute Force Confirmed</div><div class="timeline-desc">Pattern matches credential attack</div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Detection Rule</div>
+      <div class="query-box">index=* sourcetype=access_combined "/login/" | stats count by clientip | where count &gt; 20</div>
+      <p class="text-dim mt-8">If login attempts exceed threshold in a short period → <span class="tag tag-red">Alert</span></p>
+      <div class="knowledge-grid mt-16">
+        <div class="knowledge-card"><h5>Alert Name</h5><p>Bruteforce Detection</p></div>
+        <div class="knowledge-card"><h5>Schedule</h5><p>Every 1 minute, last 5 minutes</p></div>
+        <div class="knowledge-card"><h5>Trigger</h5><p>Results &gt; 0</p></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Incident Report Template</div>
+      <div class="field-table">
+        <tr><td style="font-weight:600;width:140px">Incident Type</td><td>Brute Force Attempt</td></tr>
+        <tr><td style="font-weight:600">Source IP</td><td>10.8.0.250</td></tr>
+        <tr><td style="font-weight:600">Target</td><td>OVWA Login Page</td></tr>
+        <tr><td style="font-weight:600">Evidence</td><td>Hydra User Agent, Multiple POST Requests, Repeated Login Attempts</td></tr>
+        <tr><td style="font-weight:600">Severity</td><td><span class="tag tag-amber">Medium</span></td></tr>
+        <tr><td style="font-weight:600">Recommendation</td><td>Block IP, Monitor User Accounts</td></tr>
+      </div>
+    </div>
+
+    <!-- Lab -->
+    <div class="card" style="border-color:rgba(124,58,237,0.3)">
+      <div class="card-title">🧪 Lab: Brute Force Investigation</div>
+      <div><span class="tag tag-purple">Lab Goal</span><span class="tag tag-blue">Hands-On</span></div>
+      <div class="lab-step mt-16"><span class="step-num">1</span><div class="step-title">Identify attacker IP</div><div class="step-desc"><span class="field-badge">index=* sourcetype=access_combined | stats count by clientip</span></div></div>
+      <div class="lab-step"><span class="step-num">2</span><div class="step-title">Identify targeted page</div><div class="step-desc"><span class="field-badge">index=* sourcetype=access_combined clientip=10.8.0.250 | stats count by uri</span></div></div>
+      <div class="lab-step"><span class="step-num">3</span><div class="step-title">Identify tool used</div><div class="step-desc"><span class="field-badge">index=* sourcetype=access_combined clientip=10.8.0.250 | stats count by useragent</span></div></div>
+      <div class="lab-step"><span class="step-num">4</span><div class="step-title">Build timeline</div><div class="step-desc"><span class="field-badge">index=* sourcetype=access_combined clientip=10.8.0.250 | timechart count</span></div></div>
+      <div class="lab-step"><span class="step-num">5</span><div class="step-title">Write incident summary</div><div class="step-desc">Who attacked? What was targeted? How detected? What evidence? What should SOC do?</div></div>
+      <div class="thinking-box mt-16">
+        <h5>Expected Output</h5>
+        <p>Attacker IP identified, login page confirmed as target, Hydra tool detected, timeline shows traffic spike, severity assessed.</p>
+      </div>
+    </div>
+
+    <div class="quiz-card" data-quiz="p3">
+      <div class="quiz-question">A SOC analyst finds 500 login attempts from one IP in 5 minutes. What is the FIRST action?</div>
+      <div class="quiz-options">
+        <div class="quiz-option" data-correct="false">Block the IP immediately</div>
+        <div class="quiz-option" data-correct="true">Investigate logs to confirm the attack pattern</div>
+        <div class="quiz-option" data-correct="false">Reset all user passwords</div>
+      </div>
+      <div class="quiz-feedback"></div>
+    </div>
+  </section>
+
+  <!-- PHASE 4 -->
+  <section class="section" id="phase4">
+    <div class="section-header">
+      <div class="phase">Phase 4</div>
+      <h2>XSS Detection &amp; Web Attack Investigation</h2>
+      <p>Learn how Cross-Site Scripting attacks appear in logs and how SOC analysts identify, decode, and investigate payloads.</p>
+    </div>
+
+    <div class="card">
+      <div class="card-title">What is XSS?</div>
+      <div class="sim-flow">
+        <div class="sim-node highlight">Attacker</div><span class="sim-arrow pulse">→</span>
+        <div class="sim-node warn">Injects JavaScript</div><span class="sim-arrow pulse">→</span>
+        <div class="sim-node info">Victim Browser</div><span class="sim-arrow pulse">→</span>
+        <div class="sim-node highlight">Session Theft</div>
+      </div>
+      <p class="text-dim mt-16">Unlike Hydra (noisy, many requests), XSS is often a <strong class="highlight-amber">single request</strong> — but it contains malicious code.</p>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Finding XSS in Logs</div>
+      <div class="query-box">index=* sourcetype=access_combined "&lt;script&gt;"</div>
+      <div class="knowledge-grid mt-16">
+        <div class="knowledge-card"><h5>Observed Payload</h5><p class="font-mono" style="color:var(--red)">&lt;script&gt;alert("xss")&lt;/script&gt;</p></div>
+        <div class="knowledge-card"><h5>URL Encoded</h5><p class="font-mono" style="color:var(--amber)">%3Cscript%3Ealert(%22xss%22)%3C/script%3E</p></div>
+        <div class="knowledge-card"><h5>Analyst Note</h5><p>Normal users never browse with script tags in URLs</p></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Decoding Payloads</div>
+      <table class="field-table">
+        <tr><th>Encoded</th><th>Decoded</th><th>Meaning</th></tr>
+        <tr><td class="font-mono">%3C</td><td>&lt;</td><td>Less than / open tag</td></tr>
+        <tr><td class="font-mono">%3E</td><td>&gt;</td><td>Greater than / close tag</td></tr>
+        <tr><td class="font-mono">%22</td><td>"</td><td>Double quote</td></tr>
+      </table>
+      <div class="thinking-box mt-16">
+        <h5>SOC Lesson</h5>
+        <p>Attackers obfuscate payloads. <strong class="highlight-cyan">Analysts decode them.</strong> URL encoding is a common evasion technique.</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Investigation Workflow</div>
+      <div class="sim-flow">
+        <div class="sim-node">Alert</div><span class="sim-arrow">↓</span>
+        <div class="sim-node info">Find Payload</div><span class="sim-arrow">↓</span>
+        <div class="sim-node info">Identify IP</div><span class="sim-arrow">↓</span>
+        <div class="sim-node info">Find Target</div><span class="sim-arrow">↓</span>
+        <div class="sim-node info">Assess Impact</div><span class="sim-arrow">↓</span>
+        <div class="sim-node highlight">Respond</div>
+      </div>
+      <table class="field-table mt-16">
+        <tr><th>Analyst Question</th><th>Investigation Step</th></tr>
+        <tr><td>Who?</td><td>Find client IP sending the payload</td></tr>
+        <tr><td>What?</td><td>Identify the script payload</td></tr>
+        <tr><td>When?</td><td>Check timestamp</td></tr>
+        <tr><td>Where?</td><td>Identify the target URI</td></tr>
+        <tr><td>How?</td><td>Check user agent and method</td></tr>
+      </table>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Detection Rule</div>
+      <div class="query-box">index=* sourcetype=access_combined ("&lt;script&gt;" OR "%3Cscript%3E")</div>
+      <div class="knowledge-grid mt-16">
+        <div class="knowledge-card"><h5>Detection Logic</h5><p>Script tags + user input = possible XSS</p></div>
+        <div class="knowledge-card"><h5>Alert Name</h5><p>XSS Detection</p></div>
+        <div class="knowledge-card"><h5>Severity</h5><span class="tag tag-amber">Medium</span></div>
+      </div>
+    </div>
+
+    <div class="card" style="border-color:rgba(124,58,237,0.3)">
+      <div class="card-title">🧪 Lab: XSS Investigation</div>
+      <div class="lab-step mt-16"><span class="step-num">1</span><div class="step-title">Find XSS payloads</div><div class="step-desc"><span class="field-badge">index=* sourcetype=access_combined "&lt;script&gt;"</span></div></div>
+      <div class="lab-step"><span class="step-num">2</span><div class="step-title">Identify attacker IP</div><div class="step-desc"><span class="field-badge">index=* sourcetype=access_combined "&lt;script&gt;" | stats count by clientip</span></div></div>
+      <div class="lab-step"><span class="step-num">3</span><div class="step-title">Identify target page</div><div class="step-desc"><span class="field-badge">index=* sourcetype=access_combined "&lt;script&gt;" | stats count by uri</span></div></div>
+      <div class="lab-step"><span class="step-num">4</span><div class="step-title">Create detection</div><div class="step-desc"><span class="field-badge">index=* sourcetype=access_combined ("&lt;script&gt;" OR "%3Cscript%3E")</span></div></div>
+      <div class="lab-step"><span class="step-num">5</span><div class="step-title">Create alert</div><div class="step-desc">XSS Detection Alert — trigger when results &gt; 0</div></div>
+    </div>
+
+    <div class="quiz-card" data-quiz="p4">
+      <div class="quiz-question">An XSS payload appears URL-encoded as %3Cscript%3E. What does this decode to?</div>
+      <div class="quiz-options">
+        <div class="quiz-option" data-correct="false">&amp;lt;script&amp;gt;</div>
+        <div class="quiz-option" data-correct="true">&lt;script&gt;</div>
+        <div class="quiz-option" data-correct="false">[script]</div>
+      </div>
+      <div class="quiz-feedback"></div>
+    </div>
+  </section>
+
+  <!-- PHASE 5 -->
+  <section class="section" id="phase5">
+    <div class="section-header">
+      <div class="phase">Phase 5</div>
+      <h2>LFI / Path Traversal Detection &amp; Investigation</h2>
+      <p>Learn how attackers access sensitive files through directory traversal and how SOC analysts identify these attempts.</p>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Understanding Path Traversal</div>
+      <p class="text-dim mb-16">Attackers manipulate file parameters to access files outside the web root:</p>
+      <div class="sim-flow">
+        <div class="sim-node info">view.php?file=report.pdf</div><span class="sim-arrow">→</span>
+        <div class="sim-node warn">view.php?file=../../etc/passwd</div>
+      </div>
+      <div class="simulation mt-16">
+        <div class="sim-title">Directory Traversal</div>
+        <div class="sim-flow">
+          <div class="sim-node info">Web Root</div><span class="sim-arrow">↓</span>
+          <div class="sim-node warn">../ (Up one)</div><span class="sim-arrow">↓</span>
+          <div class="sim-node warn">../../ (Up two)</div><span class="sim-arrow">↓</span>
+          <div class="sim-node highlight">/etc/passwd</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Finding LFI in Logs</div>
+      <div class="query-box">index=* sourcetype=access_combined "../"</div>
+      <div class="knowledge-grid mt-16">
+        <div class="knowledge-card"><h5>Common Payloads</h5><p class="font-mono">../../etc/passwd<br>../../windows/win.ini</p></div>
+        <div class="knowledge-card"><h5>URL Encoded</h5><p class="font-mono">..%2f..%2fetc%2fpasswd</p></div>
+        <div class="knowledge-card"><h5>Analyst Note</h5><p>Normal users never include "../" in URLs</p></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Investigating the Event</div>
+      <table class="field-table">
+        <tr><th>Field</th><th>Value</th><th>Analyst Meaning</th></tr>
+        <tr><td class="field-name">clientip</td><td>10.8.0.250</td><td>Who is performing the attack?</td></tr>
+        <tr><td class="field-name">uri</td><td>?page=../../etc/passwd</td><td>Which file is being targeted?</td></tr>
+        <tr><td class="field-name">status</td><td>200</td><td>Was the file accessed successfully?</td></tr>
+        <tr><td class="field-name">method</td><td>GET</td><td>File retrieval attempt</td></tr>
+      </table>
+      <div class="thinking-box mt-16">
+        <h5>Why /etc/passwd?</h5>
+        <p>Contains usernames, system accounts, and environment info — valuable for reconnaissance and privilege escalation.</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Detection Rule</div>
+      <div class="query-box">index=* sourcetype=access_combined ("../" OR "..\\" OR "%2f")</div>
+      <div class="knowledge-grid mt-16">
+        <div class="knowledge-card"><h5>Detection Logic</h5><p>Traversal characters + file requests = possible LFI</p></div>
+        <div class="knowledge-card"><h5>Severity</h5><span class="tag tag-amber">Medium</span></div>
+        <div class="knowledge-card"><h5>Alert Name</h5><p>LFI Detection</p></div>
+      </div>
+    </div>
+
+    <div class="card" style="border-color:rgba(124,58,237,0.3)">
+      <div class="card-title">🧪 Lab: LFI Investigation</div>
+      <div class="lab-step mt-16"><span class="step-num">1</span><div class="step-title">Find traversal payloads</div><div class="step-desc"><span class="field-badge">index=* sourcetype=access_combined "../"</span></div></div>
+      <div class="lab-step"><span class="step-num">2</span><div class="step-title">Identify attacker IP</div><div class="step-desc"><span class="field-badge">index=* sourcetype=access_combined "../" | stats count by clientip</span></div></div>
+      <div class="lab-step"><span class="step-num">3</span><div class="step-title">Identify targeted files</div><div class="step-desc"><span class="field-badge">index=* sourcetype=access_combined "../" | stats count by uri</span></div></div>
+      <div class="lab-step"><span class="step-num">4</span><div class="step-title">Create detection rule</div><div class="step-desc"><span class="field-badge">index=* sourcetype=access_combined ("../" OR "..\\")</span></div></div>
+      <div class="lab-step"><span class="step-num">5</span><div class="step-title">Create alert</div><div class="step-desc">Path Traversal Detection Alert</div></div>
+    </div>
+
+    <div class="quiz-card" data-quiz="p5">
+      <div class="quiz-question">What does an LFI attacker typically gain from accessing /etc/passwd?</div>
+      <div class="quiz-options">
+        <div class="quiz-option" data-correct="false">Database credentials</div>
+        <div class="quiz-option" data-correct="true">Usernames and system account information</div>
+        <div class="quiz-option" data-correct="false">Encryption keys</div>
+      </div>
+      <div class="quiz-feedback"></div>
+    </div>
+  </section>
+
+  <!-- PHASE 6 -->
+  <section class="section" id="phase6">
+    <div class="section-header">
+      <div class="phase">Phase 6</div>
+      <h2>SQL Injection Detection &amp; Investigation</h2>
+      <p>Learn how SQL injection payloads appear in web logs and how SOC analysts detect, investigate, and assess database attacks.</p>
+    </div>
+
+    <div class="card">
+      <div class="card-title">How SQLi Works</div>
+      <div class="sim-flow">
+        <div class="sim-node info">Normal: admin / password123</div><span class="sim-arrow">→</span>
+        <div class="sim-node success">SELECT * FROM users WHERE username='admin' AND password='password123'</div>
+      </div>
+      <div class="sim-flow mt-8">
+        <div class="sim-node highlight">Attacker: ' OR 1=1 --</div><span class="sim-arrow">→</span>
+        <div class="sim-node warn">SELECT * FROM users WHERE username='' OR 1=1 --' AND password='anything'</div>
+      </div>
+      <p class="text-dim mt-16"><span class="highlight-green">1=1 is always TRUE</span> — authentication bypass achieved.</p>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Common SQLi Payloads</div>
+      <div class="knowledge-grid">
+        <div class="knowledge-card" style="border-color:rgba(239,68,68,0.2)"><h5 style="color:var(--red)">Auth Bypass</h5><p class="font-mono">' OR 1=1 --</p></div>
+        <div class="knowledge-card" style="border-color:rgba(245,158,11,0.2)"><h5 style="color:var(--amber)">Union Injection</h5><p class="font-mono">UNION SELECT</p></div>
+        <div class="knowledge-card" style="border-color:rgba(59,130,246,0.2)"><h5 style="color:var(--blue)">DB Enumeration</h5><p class="font-mono">information_schema</p></div>
+        <div class="knowledge-card" style="border-color:rgba(6,182,212,0.2)"><h5 style="color:var(--cyan)">Time-Based</h5><p class="font-mono">SLEEP(5)</p></div>
+        <div class="knowledge-card" style="border-color:rgba(239,68,68,0.2)"><h5 style="color:var(--red)">Comments</h5><p class="font-mono">-- # /* */</p></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Hunting SQLi in Splunk</div>
+      <div class="query-box">index=* sourcetype=access_combined ("OR 1=1" OR "UNION SELECT" OR "information_schema" OR "SLEEP(")</div>
+      <div class="thinking-box mt-16">
+        <h5>SOC Context</h5>
+        <p>Splunk does not see the database query. It sees the <strong class="highlight-cyan">HTTP request</strong> containing the payload. SOC analysts detect payloads, not database queries.</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Investigating SQLi Events</div>
+      <table class="field-table">
+        <tr><th>Analyst Question</th><th>Look For</th><th>Indicates</th></tr>
+        <tr><td>Did it succeed?</td><td>Status 200</td><td>Request processed</td></tr>
+        <tr><td>Did it fail?</td><td>Status 500</td><td>Database error — huge indicator</td></tr>
+        <tr><td>Was it blocked?</td><td>Status 403</td><td>WAF or filter blocked it</td></tr>
+        <tr><td>Who attacked?</td><td>clientip</td><td>Source of injection</td></tr>
+        <tr><td>What was targeted?</td><td>uri</td><td>Vulnerable endpoint</td></tr>
+      </table>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Detection Rule &amp; Alert</div>
+      <div class="knowledge-grid">
+        <div class="knowledge-card"><h5>Detection Logic</h5><p>Suspicious SQL keywords + web requests = possible SQLi</p></div>
+        <div class="knowledge-card"><h5>Severity</h5><span class="tag tag-red">High</span></div>
+        <div class="knowledge-card"><h5>Alert Trigger</h5><p>Results &gt; 0 — Schedule: every 1 minute</p></div>
+      </div>
+    </div>
+
+    <div class="card" style="border-color:rgba(124,58,237,0.3)">
+      <div class="card-title">🧪 Lab: SQLi Investigation</div>
+      <div class="lab-step mt-16"><span class="step-num">1</span><div class="step-title">Find SQLi payloads</div><div class="step-desc"><span class="field-badge">index=* sourcetype=access_combined ("OR 1=1" OR "UNION")</span></div></div>
+      <div class="lab-step"><span class="step-num">2</span><div class="step-title">Identify attacker IP</div><div class="step-desc"><span class="field-badge">index=* sourcetype=access_combined ("OR 1=1" OR "UNION") | stats count by clientip</span></div></div>
+      <div class="lab-step"><span class="step-num">3</span><div class="step-title">Identify targeted pages</div><div class="step-desc"><span class="field-badge">index=* sourcetype=access_combined ("OR 1=1" OR "UNION") | stats count by uri</span></div></div>
+      <div class="lab-step"><span class="step-num">4</span><div class="step-title">Check success indicators</div><div class="step-desc"><span class="field-badge">index=* sourcetype=access_combined ("OR 1=1" OR "UNION") | stats count by status</span></div></div>
+      <div class="lab-step"><span class="step-num">5</span><div class="step-title">Create SQLi detection alert</div><div class="step-desc">SQL Injection Detection — severity: High</div></div>
+    </div>
+
+    <div class="quiz-card" data-quiz="p6">
+      <div class="quiz-question">What HTTP status code strongly indicates a SQL injection might have caused a database error?</div>
+      <div class="quiz-options">
+        <div class="quiz-option" data-correct="false">200</div>
+        <div class="quiz-option" data-correct="false">403</div>
+        <div class="quiz-option" data-correct="true">500</div>
+      </div>
+      <div class="quiz-feedback"></div>
+    </div>
+  </section>
+
+  <!-- PHASE 7 -->
+  <section class="section" id="phase7">
+    <div class="section-header">
+      <div class="phase">Phase 7</div>
+      <h2>CSRF Detection &amp; Investigation</h2>
+      <p>Learn how Cross-Site Request Forgery works, why it is difficult to detect, and how SOC analysts investigate suspicious state-changing requests.</p>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Understanding CSRF</div>
+      <div class="sim-flow" style="flex-direction:column;gap:8px">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center">
+          <span class="sim-node success">User Login</span><span class="sim-arrow">→</span>
+          <span class="sim-node info">Valid Session Created</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center">
+          <span class="sim-node warn">Malicious Website</span><span class="sim-arrow">→</span>
+          <span class="sim-node highlight">Hidden Request</span><span class="sim-arrow">→</span>
+          <span class="sim-node info">Password Changed</span>
+        </div>
+      </div>
+      <p class="text-dim mt-16">The server trusts the request because a <strong class="highlight-amber">valid session cookie</strong> exists — the user never knew it happened.</p>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Why CSRF is Hard to Detect</div>
+      <div class="knowledge-grid">
+        <div class="knowledge-card" style="border-color:rgba(245,158,11,0.2)"><h5 style="color:var(--amber)">Legitimate Request</h5><p>Source IP: Normal<br>User: Valid<br>Cookie: Valid<br>Session: Valid</p></div>
+        <div class="knowledge-card" style="border-color:rgba(245,158,11,0.2)"><h5 style="color:var(--amber)">Everything looks normal</h5><p>No malware, no SQLi, no XSS — just a valid request with a valid session. Detection requires behavioral analysis.</p></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">CSRF Detection Strategy</div>
+      <p class="text-dim mb-16">SOC analysts look for <strong class="highlight-text">sensitive actions without expected workflow</strong>:</p>
+      <table class="field-table">
+        <tr><th>What to Monitor</th><th>Why</th></tr>
+        <tr><td class="field-name">method=POST</td><td>State-changing operations</td></tr>
+        <tr><td class="field-name">uri contains password/email/admin</td><td>Sensitive account modifications</td></tr>
+        <tr><td class="field-name">Referer header</td><td>Origin of the request — unexpected referer = suspicious</td></tr>
+        <tr><td class="field-name">Timing</td><td>Multiple sensitive actions in seconds</td></tr>
+      </table>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Detection Query</div>
+      <div class="query-box">index=* sourcetype=access_combined method=POST ("password" OR "email" OR "admin")</div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">CSRF Timeline Analysis</div>
+      <div class="timeline">
+        <div class="timeline-item green"><div class="timeline-time">10:00</div><div class="timeline-title">User Login</div><div class="timeline-desc">Normal session start</div></div>
+        <div class="timeline-item green"><div class="timeline-time">10:01</div><div class="timeline-title">Browse Home</div><div class="timeline-desc">Normal behavior</div></div>
+        <div class="timeline-item green"><div class="timeline-time">10:02</div><div class="timeline-title">Browse Blog</div><div class="timeline-desc">Normal behavior</div></div>
+        <div class="timeline-item red"><div class="timeline-time">10:03</div><div class="timeline-title">Password Changed</div><div class="timeline-desc">Sensitive action — unexpected</div></div>
+        <div class="timeline-item red"><div class="timeline-time">10:03</div><div class="timeline-title">Email Changed</div><div class="timeline-desc">Second sensitive action in same minute</div></div>
+        <div class="timeline-item amber"><div class="timeline-time">10:04</div><div class="timeline-title">Logout</div><div class="timeline-desc">Immediate logout after changes</div></div>
+      </div>
+      <div class="thinking-box mt-16">
+        <h5>Analyst Question</h5>
+        <p>Did the user intentionally change their password and email in under 60 seconds, then immediately log out? <strong class="highlight-amber">Unusual pattern — investigate.</strong></p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Alert &amp; Dashboard</div>
+      <div class="knowledge-grid">
+        <div class="knowledge-card"><h5>Alert Name</h5><p>Sensitive Account Change Activity</p></div>
+        <div class="knowledge-card"><h5>Severity</h5><span class="tag tag-amber">Medium</span></div>
+        <div class="knowledge-card"><h5>Dashboard Panel</h5><p>Sensitive POST Requests — count by uri</p></div>
+      </div>
+    </div>
+
+    <div class="card" style="border-color:rgba(124,58,237,0.3)">
+      <div class="card-title">🧪 Lab: CSRF Investigation</div>
+      <div class="lab-step mt-16"><span class="step-num">1</span><div class="step-title">Perform CSRF attack in OVWA</div><div class="step-desc">Change password via CSRF exploit</div></div>
+      <div class="lab-step"><span class="step-num">2</span><div class="step-title">Search for POST requests</div><div class="step-desc"><span class="field-badge">index=* method=POST</span></div></div>
+      <div class="lab-step"><span class="step-num">3</span><div class="step-title">Find password-related actions</div><div class="step-desc"><span class="field-badge">index=* password</span></div></div>
+      <div class="lab-step"><span class="step-num">4</span><div class="step-title">Build activity timeline</div><div class="step-desc">Identify pattern: Login → Sensitive Action → Logout</div></div>
+      <div class="lab-step"><span class="step-num">5</span><div class="step-title">Create detection alert</div><div class="step-desc">Sensitive Account Modification — severity Medium</div></div>
+    </div>
+
+    <div class="quiz-card" data-quiz="p7">
+      <div class="quiz-question">Why is CSRF particularly difficult for SOC analysts to detect?</div>
+      <div class="quiz-options">
+        <div class="quiz-option" data-correct="false">It uses encrypted traffic</div>
+        <div class="quiz-option" data-correct="true">The request appears completely legitimate with a valid session cookie</div>
+        <div class="quiz-option" data-correct="false">It only works on internal networks</div>
+      </div>
+      <div class="quiz-feedback"></div>
+    </div>
+  </section>
+
+  <!-- PHASE 8 -->
+  <section class="section" id="phase8">
+    <div class="section-header">
+      <div class="phase">Phase 8</div>
+      <h2>Traffic Baselining &amp; Anomaly Detection</h2>
+      <p>SOC analysts do not detect attacks — they detect <strong class="highlight-text">abnormal behavior</strong>. Learn how to build baselines and identify anomalies.</p>
+    </div>
+
+    <div class="card">
+      <div class="card-title">The Baseline Concept</div>
+      <p class="text-dim mb-16">A baseline defines <strong class="highlight-cyan">normal</strong> — without it, 1000 requests could be anything.</p>
+      <table class="field-table">
+        <tr><th>Activity</th><th>Normal</th><th>Suspicious</th></tr>
+        <tr><td>User login at 9 AM</td><td><span class="tag tag-green">✓</span></td><td></td></tr>
+        <tr><td>User login at 3 AM</td><td></td><td><span class="tag tag-red">Suspicious</span></td></tr>
+        <tr><td>1 failed login</td><td><span class="tag tag-green">✓</span></td><td></td></tr>
+        <tr><td>100 failed logins</td><td></td><td><span class="tag tag-red">Suspicious</span></td></tr>
+        <tr><td>20 web requests</td><td><span class="tag tag-green">✓</span></td><td></td></tr>
+        <tr><td>5000 requests in 1 minute</td><td></td><td><span class="tag tag-red">Suspicious</span></td></tr>
+        <tr><td>Employee → HR Portal</td><td><span class="tag tag-green">✓</span></td><td></td></tr>
+        <tr><td>Unknown IP → Admin Panel</td><td></td><td><span class="tag tag-red">Suspicious</span></td></tr>
+      </table>
+      <div class="thinking-box mt-16">
+        <h5>Golden Rule</h5>
+        <p><strong>Context determines suspicion.</strong> SOC analysts investigate — they do not assume.</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Traffic Baseline Visualization</div>
+      <div class="chart-container" id="anomalyChart">
+        <div class="chart-line" id="anomalyBars"></div>
+        <div class="legend">
+          <div class="legend-item"><div class="legend-dot" style="background:var(--blue)"></div> Normal Baseline (~100 req/min)</div>
+          <div class="legend-item"><div class="legend-dot" style="background:var(--red)"></div> Anomaly (3000 req/min)</div>
+        </div>
+      </div>
+      <div class="thinking-box mt-16">
+        <h5>Investigation Questions</h5>
+        <p>Why the spike? Possible answers: Attack, Bot, Crawler, Misconfiguration, New App, Marketing Campaign. <strong class="highlight-amber">Investigate — don't assume.</strong></p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">User Behavior Analysis</div>
+      <div class="knowledge-grid">
+        <div class="knowledge-card" style="border-color:var(--green)"><h5 style="color:var(--green)">Normal User: John</h5><p>9 AM Login → 5 PM Logout<br>Department resources<br>Expected geo-location</p></div>
+        <div class="knowledge-card" style="border-color:var(--red)"><h5 style="color:var(--red)">Suspicious: John</h5><p>3 AM Login<br>Foreign IP address<br>Admin panel access<br>Bulk data download</p></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Failed Login Baseline</div>
+      <p class="text-dim mb-16">Normal: <span class="highlight-green">5 failed logins/day</span> → Abnormal: <span class="highlight-red">500 failed logins/day</span></p>
+      <div class="query-box">EventCode=4625 | timechart count</div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">SOC Analyst Workflow</div>
+      <div class="sim-flow">
+        <div class="sim-node info">Traffic Spike</div><span class="sim-arrow">↓</span>
+        <div class="sim-node info">Dashboard Shows Increase</div><span class="sim-arrow">↓</span>
+        <div class="sim-node info">Identify Source IP</div><span class="sim-arrow">↓</span>
+        <div class="sim-node info">Identify URI</div><span class="sim-arrow">↓</span>
+        <div class="sim-node info">Review Events</div><span class="sim-arrow">↓</span>
+        <div class="sim-node warn">Normal? or Incident?</div>
+      </div>
+    </div>
+
+    <div class="quiz-card" data-quiz="p8">
+      <div class="quiz-question">A user logs in at 3 AM from a foreign IP and accesses the admin panel. This is:</div>
+      <div class="quiz-options">
+        <div class="quiz-option" data-correct="false">Definitely normal — people work late</div>
+        <div class="quiz-option" data-correct="true">Suspicious — requires investigation based on behavioral baseline</div>
+        <div class="quiz-option" data-correct="false">Ignore — IP geolocation is unreliable</div>
+      </div>
+      <div class="quiz-feedback"></div>
+    </div>
+  </section>
+
+  <!-- PHASE 9 -->
+  <section class="section" id="phase9">
+    <div class="section-header">
+      <div class="phase">Phase 9 — Capstone</div>
+      <h2>SOC Monitoring Review &amp; Dashboard Capstone</h2>
+      <p>You are no longer a student. You are a SOC Analyst. Your shift has started. Alerts are waiting. Investigate.</p>
+    </div>
+
+    <div class="card" style="border-color:var(--purple);background:linear-gradient(135deg,rgba(124,58,237,0.05),rgba(59,130,246,0.05))">
+      <div class="card-title">🚨 SOC Shift Started — 09:00 AM</div>
+      <div class="flex gap-16 flex-wrap mt-16">
+        <div class="widget" style="min-width:120px;flex:1"><div class="widget-label">Total Alerts</div><div class="widget-value amber">12</div></div>
+        <div class="widget" style="min-width:120px;flex:1"><div class="widget-label">Priority Alerts</div><div class="widget-value red">3</div></div>
+        <div class="widget" style="min-width:120px;flex:1"><div class="widget-label">Critical Incidents</div><div class="widget-value red">1</div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">SOC Analyst Mindset</div>
+      <div class="knowledge-grid">
+        <div class="knowledge-card"><h5>What Happened?</h5><p>Identify the event and its context</p></div>
+        <div class="knowledge-card"><h5>Who Did It?</h5><p>Source IP, user account</p></div>
+        <div class="knowledge-card"><h5>When?</h5><p>Timestamp, timeline</p></div>
+        <div class="knowledge-card"><h5>Where?</h5><p>Target system, application</p></div>
+        <div class="knowledge-card"><h5>How Serious?</h5><p>Severity assessment</p></div>
+        <div class="knowledge-card"><h5>What Next?</h5><p>Response actions</p></div>
+      </div>
+      <div class="sim-flow mt-16">
+        <div class="workflow-step">Alert</div><span class="workflow-arrow">↓</span>
+        <div class="workflow-step">Evidence</div><span class="workflow-arrow">↓</span>
+        <div class="workflow-step">Investigation</div><span class="workflow-arrow">↓</span>
+        <div class="workflow-step">Decision</div><span class="workflow-arrow">↓</span>
+        <div class="workflow-step">Response</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Master SOC Dashboard</div>
+      <div class="dashboard" id="socDashboard">
+        <div class="widget"><div class="widget-label">Overall Traffic</div><div class="widget-value blue">14,283</div><div class="widget-sub">Requests (Last 24h)</div><div class="widget-bar"><div class="widget-bar-fill blue" style="width:72%"></div></div><p class="text-dim mt-8" style="font-size:12px">🔍 Purpose: Traffic visibility &amp; spike detection</p></div>
+        <div class="widget"><div class="widget-label">Failed Logins</div><div class="widget-value red">847</div><div class="widget-sub">4625 Events</div><div class="widget-bar"><div class="widget-bar-fill red" style="width:65%"></div></div><p class="text-dim mt-8" style="font-size:12px">🔍 Purpose: Brute force detection</p></div>
+        <div class="widget"><div class="widget-label">Hydra Activity</div><div class="widget-value amber">503</div><div class="widget-sub">Automated Requests</div><div class="widget-bar"><div class="widget-bar-fill amber" style="width:45%"></div></div><p class="text-dim mt-8" style="font-size:12px">🔍 Purpose: Detect automated attacks</p></div>
+        <div class="widget"><div class="widget-label">Top Source IP</div><div class="widget-value purple">10.8.0.250</div><div class="widget-sub">Most Active</div><div class="widget-bar"><div class="widget-bar-fill purple" style="width:90%"></div></div><p class="text-dim mt-8" style="font-size:12px">🔍 Purpose: Identify active attackers</p></div>
+        <div class="widget"><div class="widget-label">XSS Attempts</div><div class="widget-value blue">12</div><div class="widget-sub">Script Payloads</div><div class="widget-bar"><div class="widget-bar-fill blue" style="width:18%"></div></div><p class="text-dim mt-8" style="font-size:12px">🔍 Detection value: Identify XSS payloads</p></div>
+        <div class="widget"><div class="widget-label">SQLi Attempts</div><div class="widget-value red">8</div><div class="widget-sub">Injection Payloads</div><div class="widget-bar"><div class="widget-bar-fill red" style="width:12%"></div></div><p class="text-dim mt-8" style="font-size:12px">🔍 Detection value: Identify SQLi attempts</p></div>
+        <div class="widget"><div class="widget-label">Path Traversal</div><div class="widget-value amber">6</div><div class="widget-sub">LFI Payloads</div><div class="widget-bar"><div class="widget-bar-fill amber" style="width:9%"></div></div><p class="text-dim mt-8" style="font-size:12px">🔍 Detection value: Detect LFI activity</p></div>
+        <div class="widget"><div class="widget-label">Sensitive POST</div><div class="widget-value purple">23</div><div class="widget-sub">Account Changes</div><div class="widget-bar"><div class="widget-bar-fill purple" style="width:28%"></div></div><p class="text-dim mt-8" style="font-size:12px">🔍 Detection value: CSRF detection</p></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">🚨 Alert Queue — Capstone Challenge</div>
+      <p class="text-dim mb-16">You are the SOC analyst on duty. Investigate each alert, determine severity, and recommend action.</p>
+      <div id="capstoneAlerts">
+        <div class="capstone-alert" data-alert="hydra" data-severity="high">
+          <div class="alert-info">
+            <div class="alert-title"><span class="anomaly-dot red"></span> Alert: Hydra Brute Force Detected</div>
+            <div class="alert-detail">500 failed logins from 10.8.0.250 — targeting /index.php/login</div>
+            <div class="flex gap-8 mt-8" style="display:none" data-evidence>
+              <span class="tag tag-red">10.8.0.250</span>
+              <span class="tag tag-red">Hydra UA</span>
+              <span class="tag tag-amber">500 POSTs</span>
+            </div>
+          </div>
+          <div class="flex gap-8 items-center">
+            <span class="alert-severity high">HIGH</span>
+            <span class="alert-status">Pending</span>
+          </div>
+        </div>
+        <div class="capstone-alert" data-alert="sqli" data-severity="high">
+          <div class="alert-info">
+            <div class="alert-title"><span class="anomaly-dot red"></span> Alert: SQL Injection Payload Detected</div>
+            <div class="alert-detail">Payload: ' OR 1=1 -- targeting /login.php from 10.8.0.250</div>
+            <div class="flex gap-8 mt-8" style="display:none" data-evidence>
+              <span class="tag tag-red">' OR 1=1 --</span>
+              <span class="tag tag-amber">Status 200</span>
+              <span class="tag tag-red">10.8.0.250</span>
+            </div>
+          </div>
+          <div class="flex gap-8 items-center">
+            <span class="alert-severity high">HIGH</span>
+            <span class="alert-status">Pending</span>
+          </div>
+        </div>
+        <div class="capstone-alert" data-alert="xss" data-severity="medium">
+          <div class="alert-info">
+            <div class="alert-title"><span class="anomaly-dot amber"></span> Alert: XSS Payload Found</div>
+            <div class="alert-detail">&lt;script&gt;alert("xss")&lt;/script&gt; in URI parameter</div>
+            <div class="flex gap-8 mt-8" style="display:none" data-evidence>
+              <span class="tag tag-red">Script tag</span>
+              <span class="tag tag-amber">URL encoded</span>
+            </div>
+          </div>
+          <div class="flex gap-8 items-center">
+            <span class="alert-severity medium">MEDIUM</span>
+            <span class="alert-status">Pending</span>
+          </div>
+        </div>
+        <div class="capstone-alert" data-alert="csrf" data-severity="medium">
+          <div class="alert-info">
+            <div class="alert-title"><span class="anomaly-dot amber"></span> Alert: Suspicious POST Request Detected</div>
+            <div class="alert-detail">Password change from user John — no prior navigation — immediate logout</div>
+            <div class="flex gap-8 mt-8" style="display:none" data-evidence>
+              <span class="tag tag-amber">No Referer</span>
+              <span class="tag tag-amber">POST /change</span>
+              <span class="tag tag-amber">Immediate logout</span>
+            </div>
+          </div>
+          <div class="flex gap-8 items-center">
+            <span class="alert-severity medium">MEDIUM</span>
+            <span class="alert-status">Pending</span>
+          </div>
+        </div>
+        <div class="capstone-alert" data-alert="traffic" data-severity="low">
+          <div class="alert-info">
+            <div class="alert-title"><span class="anomaly-dot" style="background:var(--green)"></span> Alert: Traffic Spike Detected</div>
+            <div class="alert-detail">3000 requests/min — 30x above baseline — from known crawler IP</div>
+            <div class="flex gap-8 mt-8" style="display:none" data-evidence>
+              <span class="tag tag-green">Known crawler</span>
+              <span class="tag tag-green">GET only</span>
+            </div>
+          </div>
+          <div class="flex gap-8 items-center">
+            <span class="alert-severity low">LOW</span>
+            <span class="alert-status">Pending</span>
+          </div>
+        </div>
+      </div>
+      <div class="text-center mt-16">
+        <button class="btn btn-primary" onclick="investigateAll()">✅ Investigate All</button>
+        <button class="btn btn-secondary mt-8" onclick="generateReport()">📋 Generate Incident Report</button>
+      </div>
+      <div id="capstoneReport" style="display:none" class="mt-16">
+        <div class="card" style="border-color:var(--green)">
+          <div class="card-title">📄 Incident Report</div>
+          <div class="field-table">
+            <tr><td style="font-weight:600">Title</td><td>SOC Analyst Capstone — Investigation Summary</td></tr>
+            <tr><td style="font-weight:600">Analyst</td><td>Trainee SOC Analyst</td></tr>
+            <tr><td style="font-weight:600">Findings</td><td>
+              <strong class="highlight-red">HIGH:</strong> Hydra brute force from 10.8.0.250 — 500 login attempts<br>
+              <strong class="highlight-red">HIGH:</strong> SQL injection payload ' OR 1=1 -- targeting login.php<br>
+              <strong class="highlight-amber">MEDIUM:</strong> XSS script tag payload detected<br>
+              <strong class="highlight-amber">MEDIUM:</strong> Possible CSRF — password change without user context<br>
+              <strong class="highlight-green">LOW:</strong> Traffic spike from known crawler — false positive
+            </td></tr>
+            <tr><td style="font-weight:600">Actions Taken</td><td>
+              • Investigated all 5 alerts in queue<br>
+              • Confirmed 3 true positives (Hydra, SQLi, CSRF)<br>
+              • Identified 1 likely false positive (crawler)<br>
+              • Collected evidence for each alert
+            </td></tr>
+            <tr><td style="font-weight:600">Recommendations</td><td>
+              • Block IP 10.8.0.250 at perimeter firewall<br>
+              • Review web application for SQLi and XSS vulnerabilities<br>
+              • Enable CSRF tokens on all state-changing forms<br>
+              • Implement rate limiting on login endpoint<br>
+              • Whitelist known crawler IPs
+            </td></tr>
+            <tr><td style="font-weight:600">Severity</td><td><span class="tag tag-red">High</span> — Active attack in progress</td></tr>
+            <tr><td style="font-weight:600">Status</td><td><span class="tag tag-amber">Open</span> — Escalated to Level 2 SOC Team</td></tr>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Attack Correlation</div>
+      <p class="text-dim mb-16">Real SOC analysts correlate multiple events to tell the full story:</p>
+      <div class="sim-flow">
+        <div class="sim-node warn">4625</div><span class="sim-arrow">↓</span>
+        <div class="sim-node warn">4625</div><span class="sim-arrow">↓</span>
+        <div class="sim-node warn">4625</div><span class="sim-arrow">↓</span>
+        <div class="sim-node highlight">4624 (Success)</div><span class="sim-arrow">↓</span>
+        <div class="sim-node highlight">4672 (Privilege)</div>
+      </div>
+      <div class="thinking-box mt-16">
+        <h5>Story</h5>
+        <p>Failed Logins → Successful Login → Privilege Assignment = <strong class="highlight-red">Possible Compromise</strong></p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Incident Severity Matrix</div>
+      <table class="field-table">
+        <tr><th>Severity</th><th>Examples</th></tr>
+        <tr><td><span class="tag tag-red">Critical</span></td><td>Domain Admin Compromise, Data Exfiltration, Ransomware</td></tr>
+        <tr><td><span class="tag tag-amber">High</span></td><td>Successful SQLi, Successful Brute Force, Privilege Escalation</td></tr>
+        <tr><td><span class="tag tag-blue">Medium</span></td><td>XSS Attempt, LFI Attempt, Reconnaissance Activity</td></tr>
+        <tr><td><span class="tag tag-green">Low</span></td><td>Port Scan, Single Failed Login</td></tr>
+      </table>
+    </div>
+
+    <div class="quiz-card" data-quiz="p9">
+      <div class="quiz-question">A SOC analyst sees Event IDs: 4625, 4625, 4625, 4624, 4672. What story does this tell?</div>
+      <div class="quiz-options">
+        <div class="quiz-option" data-correct="false">Normal user logging in successfully</div>
+        <div class="quiz-option" data-correct="false">System reboot sequence</div>
+        <div class="quiz-option" data-correct="true">Failed logins followed by successful login and privilege assignment — possible compromise</div>
+      </div>
+      <div class="quiz-feedback"></div>
+    </div>
+  </section>
+
+  <!-- FINAL / FOOTER -->
+  <section class="section" style="display:block;padding:48px 0" id="finalSection">
+    <div class="section-header text-center">
+      <div class="phase">Mission Complete</div>
+      <h2>SOC Analyst Journey</h2>
+      <p>You have completed the SOC Monitoring, Detection Engineering &amp; Analyst Capstone.</p>
+    </div>
+
+    <div class="journey">
+      <div class="journey-step highlight">Logs</div><span class="journey-arrow">↓</span>
+      <div class="journey-step highlight">Collection</div><span class="journey-arrow">↓</span>
+      <div class="journey-step highlight">SIEM</div><span class="journey-arrow">↓</span>
+      <div class="journey-step highlight">Search</div><span class="journey-arrow">↓</span>
+      <div class="journey-step highlight">Detection</div><span class="journey-arrow">↓</span>
+      <div class="journey-step highlight">Alert</div><span class="journey-arrow">↓</span>
+      <div class="journey-step highlight">Investigation</div><span class="journey-arrow">↓</span>
+      <div class="journey-step highlight">Incident</div><span class="journey-arrow">↓</span>
+      <div class="journey-step highlight">Response</div><span class="journey-arrow">↓</span>
+      <div class="journey-step highlight" style="border-color:var(--purple);color:var(--purple)">Reporting</div>
+    </div>
+
+    <div class="card mt-24">
+      <div class="card-title text-center">Skills Achieved</div>
+      <div class="skills footer-skills" style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center">
+        <span class="skill-tag">Splunk Navigation</span>
+        <span class="skill-tag">Log Analysis</span>
+        <span class="skill-tag">Detection Creation</span>
+        <span class="skill-tag">Alert Analysis</span>
+        <span class="skill-tag">Dashboard Understanding</span>
+        <span class="skill-tag">Traffic Analysis</span>
+        <span class="skill-tag">Attack Investigation</span>
+        <span class="skill-tag">Incident Reporting</span>
+        <span class="skill-tag">SOC Analyst Thinking</span>
+        <span class="skill-tag">Brute Force Detection</span>
+        <span class="skill-tag">XSS Detection</span>
+        <span class="skill-tag">LFI Detection</span>
+        <span class="skill-tag">SQLi Detection</span>
+        <span class="skill-tag">CSRF Detection</span>
+        <span class="skill-tag">Baseline Analysis</span>
+        <span class="skill-tag">Anomaly Detection</span>
+        <span class="skill-tag">Incident Response</span>
+      </div>
+    </div>
+
+    <div class="text-center mt-24">
+      <p class="text-dim">You have completed Day 8 — SOC Monitoring, Detection Engineering &amp; Analyst Capstone.</p>
+      <p class="text-muted mt-8" style="font-size:13px">From Raw Logs to Real Investigations: Thinking Like a SOC Analyst</p>
+    </div>
+  </section>
+</main>
+
+<script>
+// Navigation
+const navLinks = document.querySelectorAll('.nav-link');
+const sections = {
+  phase1: document.getElementById('phase1'),
+  phase2: document.getElementById('phase2'),
+  phase3: document.getElementById('phase3'),
+  phase4: document.getElementById('phase4'),
+  phase5: document.getElementById('phase5'),
+  phase6: document.getElementById('phase6'),
+  phase7: document.getElementById('phase7'),
+  phase8: document.getElementById('phase8'),
+  phase9: document.getElementById('phase9')
+};
+
+navLinks.forEach(link => {
+  link.addEventListener('click', () => {
+    const sectionId = link.dataset.section;
+    navLinks.forEach(l => l.classList.remove('active'));
+    link.classList.add('active');
+    Object.values(sections).forEach(s => s.classList.remove('active'));
+    if (sections[sectionId]) sections[sectionId].classList.add('active');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+});
+
+// Quizzes
+document.querySelectorAll('.quiz-card').forEach(card => {
+  const options = card.querySelectorAll('.quiz-option');
+  const feedback = card.querySelector('.quiz-feedback');
+  options.forEach(opt => {
+    opt.addEventListener('click', () => {
+      if (opt.classList.contains('selected')) return;
+      options.forEach(o => o.classList.remove('selected', 'correct', 'wrong'));
+      opt.classList.add('selected');
+      const isCorrect = opt.dataset.correct === 'true';
+      options.forEach(o => {
+        if (o.dataset.correct === 'true') o.classList.add('correct');
+        if (o === opt && !isCorrect) o.classList.add('wrong');
+      });
+      feedback.className = 'quiz-feedback show ' + (isCorrect ? 'correct' : 'wrong');
+      feedback.textContent = isCorrect
+        ? '✓ Correct! ' + (card.dataset.quiz === 'p1' ? 'SOC analysts investigate patterns, not single events.' :
+           card.dataset.quiz === 'p1b' ? 'Splunk is a SIEM for log collection, storage, search, and analysis.' :
+           card.dataset.quiz === 'p2' ? 'Context matters — volume alone is not an indicator of malicious activity.' :
+           card.dataset.quiz === 'p3' ? 'Always investigate and gather evidence before taking action.' :
+           card.dataset.quiz === 'p4' ? '%3C = <, %3E = >, so %3Cscript%3E decodes to &lt;script&gt;.' :
+           card.dataset.quiz === 'p5' ? '/etc/passwd contains usernames and system account info.' :
+           card.dataset.quiz === 'p6' ? 'Status 500 indicates a database error — a strong SQLi indicator.' :
+           card.dataset.quiz === 'p7' ? 'CSRF requests appear legitimate with valid session cookies.' :
+           card.dataset.quiz === 'p8' ? '3 AM + foreign IP + admin access = anomalous behavior requiring investigation.' :
+           card.dataset.quiz === 'p9' ? '4625 (failed) → 4624 (success) → 4672 (privilege) = likely compromise.' :
+           'Good job!')
+        : '✗ Not quite. Review the section content and try again.';
+    });
+  });
+});
+
+// Capstone alerts
+const alerts = document.querySelectorAll('.capstone-alert');
+let investigatedCount = 0;
+
+alerts.forEach(alert => {
+  alert.addEventListener('click', function() {
+    if (this.classList.contains('investigated')) return;
+    this.classList.add('investigated');
+    const evidenceDiv = this.querySelector('[data-evidence]');
+    evidenceDiv.style.display = 'flex';
+    this.querySelector('.alert-status').textContent = 'Investigated ✓';
+    investigatedCount++;
+    if (investigatedCount === alerts.length) {
+      const btn = document.querySelector('#capstoneAlerts + .text-center .btn-primary');
+      if (btn) btn.textContent = '✅ All Alerts Investigated';
+    }
+  });
+});
+
+function investigateAll() {
+  alerts.forEach(a => {
+    if (!a.classList.contains('investigated')) {
+      a.classList.add('investigated');
+      a.querySelector('[data-evidence]').style.display = 'flex';
+      a.querySelector('.alert-status').textContent = 'Investigated ✓';
+      investigatedCount++;
+    }
+  });
+  const btn = document.querySelector('#capstoneAlerts + .text-center .btn-primary');
+  if (btn) btn.textContent = '✅ All Alerts Investigated';
+}
+
+function generateReport() {
+  document.getElementById('capstoneReport').style.display = 'block';
+  document.getElementById('capstoneReport').scrollIntoView({ behavior: 'smooth' });
+}
+
+// Charts
+function initBaselineChart() {
+  const container = document.getElementById('baselineBars');
+  if (!container) return;
+  const data = [100, 120, 95, 110, 105, 115, 98, 108, 102, 118, 5000, 112, 106, 99, 110];
+  const maxVal = Math.max(...data);
+  data.forEach((val, i) => {
+    const bar = document.createElement('div');
+    bar.className = 'chart-bar' + (val > 200 ? ' anomaly' : ' normal');
+    const pct = (val / maxVal) * 100;
+    bar.style.height = '0%';
+    bar.style.left = (5 + i * 6.2) + '%';
+    container.appendChild(bar);
+    setTimeout(() => { bar.style.height = pct + '%'; }, 200 + i * 80);
+    const label = document.createElement('div');
+    label.className = 'chart-label';
+    label.textContent = val > 200 ? '⚠' : '';
+    label.style.left = (5 + i * 6.2) + '%';
+    label.style.bottom = '-20px';
+    container.appendChild(label);
+  });
+  // Y labels
+  ['0', '1K', '2K', '3K', '4K', '5K'].forEach((l, i) => {
+    const lbl = document.createElement('div');
+    lbl.className = 'chart-y-label';
+    lbl.textContent = l;
+    lbl.style.bottom = (4 + i * 20) + '%';
+    container.appendChild(lbl);
+  });
+}
+
+function initAnomalyChart() {
+  const container = document.getElementById('anomalyBars');
+  if (!container) return;
+  const data = [95, 108, 112, 98, 105, 115, 102, 99, 110, 118, 97, 103, 3000, 106, 101];
+  const maxVal = Math.max(...data);
+  data.forEach((val, i) => {
+    const bar = document.createElement('div');
+    bar.className = 'chart-bar' + (val > 200 ? ' anomaly' : ' normal');
+    const pct = (val / maxVal) * 100;
+    bar.style.height = '0%';
+    bar.style.left = (5 + i * 6.2) + '%';
+    container.appendChild(bar);
+    setTimeout(() => { bar.style.height = pct + '%'; }, 200 + i * 80);
+    const label = document.createElement('div');
+    label.className = 'chart-label';
+    label.textContent = val > 200 ? '⚠ ANOMALY' : '';
+    label.style.left = (5 + i * 6.2) + '%';
+    label.style.bottom = '-20px';
+    container.appendChild(label);
+  });
+  ['0', '1K', '2K', '3K'].forEach((l, i) => {
+    const lbl = document.createElement('div');
+    lbl.className = 'chart-y-label';
+    lbl.textContent = l;
+    lbl.style.bottom = (4 + i * 28) + '%';
+    container.appendChild(lbl);
+  });
+}
+
+initBaselineChart();
+initAnomalyChart();
+
+// Dashboard widget bar animation on visible
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      entry.target.querySelectorAll('.widget-bar-fill').forEach(bar => {
+        const w = bar.style.width;
+        bar.style.width = '0%';
+        setTimeout(() => { bar.style.width = w; }, 100);
+      });
+    }
+  });
+}, { threshold: 0.3 });
+
+const dashboard = document.getElementById('socDashboard');
+if (dashboard) observer.observe(dashboard);
+
+// Smooth animation for nav on scroll
+window.addEventListener('scroll', () => {
+  const nav = document.querySelector('.nav');
+  if (window.scrollY > 100) {
+    nav.style.background = 'rgba(18,18,26,0.95)';
+    nav.style.backdropFilter = 'blur(12px)';
+  } else {
+    nav.style.background = '';
+    nav.style.backdropFilter = '';
+  }
+});
+</script>
+
+<style>
+.nav{transition:background .3s,backdrop-filter .3s}
+.footer-skills .skill-tag{display:inline-block;background:rgba(124,58,237,0.1);border:1px solid rgba(124,58,237,0.2);color:var(--purple);padding:6px 16px;border-radius:100px;font-size:13px}
+.footer-skills .skill-tag::before{content:'✓ '}
+#finalSection{display:block !important}
+@media(max-width:768px){
+.chart-bar{width:5px}
+.chart-label{font-size:8px;bottom:-16px}
+.chart-y-label{font-size:8px}
+}
+</style>
+</body>
+</html>
